@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPARSE_PRUNE_SHEET | Intelligence Hub</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #05060a;
+            --bg-secondary: #0d0f17;
+            --bg-tertiary: #161924;
+            --accent-primary: #00d4ff;
+            --accent-secondary: #00ffa3;
+            --accent-error: #ff4d4d;
+            --text-main: #e2e8f0;
+            --text-dim: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --glass-bg: rgba(13, 17, 23, 0.8);
+            --shadow-glow: 0 0 20px rgba(0, 212, 255, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            background: var(--bg-primary);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            height: 100vh;
+        }
+
+        /* ── Modern Layout ── */
+        .sidebar {
+            width: 320px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 2.5rem 1.5rem;
+            z-index: 10;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: radial-gradient(circle at 50% 50%, #0c121d 0%, #05060a 100%);
+            overflow-y: auto;
+        }
+
+        .navbar {
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2.5rem;
+            border-bottom: 1px solid var(--border-color);
+            backdrop-filter: blur(10px);
+            background: rgba(5, 6, 10, 0.8);
+            position: sticky;
+            top: 0;
+            z-index: 5;
+        }
+
+        /* ── Typography ── */
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 3rem;
+        }
+
+        .brand-logo {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .brand-name {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.25rem;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-dim);
+            margin: 1.5rem 0 1rem;
+        }
+
+        /* ── Controls ── */
+        .control-group {
+            background: var(--bg-tertiary);
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .model-picker {
+            width: 100%;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.75rem;
+            border-radius: 8px;
+            font-family: 'Inter', sans-serif;
+            margin-top: 0.5rem;
+            outline: none;
+        }
+
+        .model-picker:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.1);
+        }
+
+        .btn-upload {
+            width: 100%;
+            background: linear-gradient(135deg, var(--accent-primary), #00a3ff);
+            color: #000;
+            border: none;
+            padding: 1rem;
+            border-radius: 10px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 1.5rem;
+        }
+
+        .btn-upload:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 212, 255, 0.3);
+        }
+
+        /* ── Viewport ── */
+        .workspace {
+            padding: 2.5rem;
+            display: grid;
+            grid-template-columns: 3fr 2fr;
+            grid-template-rows: auto 1fr;
+            gap: 2rem;
+            flex: 1;
+        }
+
+        .viewport-card {
+            grid-column: 1 / 2;
+            grid-row: 1 / 3;
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 500px;
+        }
+
+        .viewport-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .preview-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            background: #000;
+            position: relative;
+        }
+
+        #preview-img {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 4px;
+            display: none;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.9);
+        }
+
+        .scanner-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--accent-primary);
+            box-shadow: 0 0 15px var(--accent-primary);
+            display: none;
+            animation: scan 2s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        /* ── Analytics ── */
+        .analytics-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--bg-tertiary);
+            padding: 1.5rem;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .stat-trend {
+            display: inline-block;
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 100px;
+            margin-top: 0.5rem;
+        }
+
+        .trend-up { background: rgba(0, 255, 163, 0.1); color: var(--accent-secondary); }
+
+        /* ── Console ── */
+        .console-container {
+            margin-top: 1.5rem;
+            background: #000;
+            border-radius: 12px;
+            height: 200px;
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            overflow-y: auto;
+            color: #4ade80;
+        }
+
+        .console-entry { margin-bottom: 0.5rem; display: flex; gap: 1rem; }
+        .timestamp { color: #555; }
+        .log-msg { color: #eee; }
+
+        /* ── Charts ── */
+        .chart-card {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            height: 300px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ── Sidebar ── -->
+    <div class="sidebar">
+        <div class="brand">
+            <div class="brand-logo"></div>
+            <div class="brand-name">SPARSE_PRUNE_SHEET</div>
+        </div>
+
+        <div class="section-title">Navigation</div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="color: var(--accent-primary); background: rgba(0, 212, 255, 0.05); padding: 0.75rem; border-radius: 8px; display: flex; align-items: center; gap: 12px; cursor: pointer;">
+                <span>⚡</span> Inference Lab
+            </div>
+            <div style="color: var(--text-dim); padding: 0.75rem; border-radius: 8px; display: flex; align-items: center; gap: 12px; cursor: pointer;">
+                <span>📊</span> Architecture Analytics
+            </div>
+            <div style="color: var(--text-dim); padding: 0.75rem; border-radius: 8px; display: flex; align-items: center; gap: 12px; cursor: pointer;">
+                <span>🛠️</span> Training Config
+            </div>
+        </div>
+
+        <div class="section-title">Active Environment</div>
+        <div class="control-group">
+            <label style="font-size: 11px; color: var(--text-dim);">SELECT PRUNING MODEL</label>
+            <select id="model-select" class="model-picker">
+                <option value="baseline">Baseline Dense (1x)</option>
+                <option value="lambda_med">Optimized Sparse (80%)</option>
+                <option value="lambda_high">Ultra Sparse (152x)</option>
+                <option value="rehab_study">Self-Healing (Rehab)</option>
+            </select>
+        </div>
+
+        <button class="btn-upload" onclick="document.getElementById('file-input').click()">
+            <span>📤</span> DEPLOY SCANNER
+        </button>
+        <input type="file" id="file-input" style="display:none" onchange="runAnalysis(event)">
+
+        <div class="section-title">Terminal Output</div>
+        <div class="console-container" id="console-stream">
+            <div class="console-entry">
+                <span class="timestamp">[09:39:29]</span>
+                <span class="log-msg">Kernel initialized...</span>
+            </div>
+            <div class="console-entry">
+                <span class="timestamp">[09:39:30]</span>
+                <span class="log-msg">Neural links standby.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Main ── -->
+    <div class="main-content">
+        <div class="navbar">
+            <div style="display: flex; align-items: center; gap: 2rem;">
+                <div>
+                    <div style="font-size: 0.6rem; color: var(--text-dim); letter-spacing: 1px;">SYSTEM STATUS</div>
+                    <div style="font-size: 0.9rem; font-weight: 600; color: var(--accent-secondary);">READY // ALL_CORES_STATIC</div>
+                </div>
+                <div style="width: 1px; height: 24px; background: var(--border-color);"></div>
+                <div>
+                    <div style="font-size: 0.6rem; color: var(--text-dim); letter-spacing: 1px;">AVG LATENCY</div>
+                    <div style="font-size: 0.9rem; font-weight: 600; color: var(--accent-primary);"><span id="top-lat">0.00</span> ms</div>
+                </div>
+            </div>
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--text-dim);">
+                V2.5.0-ALPHA // SECURE_SOCKET
+            </div>
+        </div>
+
+        <div class="workspace">
+            <div class="viewport-card">
+                <div class="viewport-header">
+                    <div>
+                        <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 500;">LIVE_WORKSPACE</div>
+                        <div style="font-size: 0.7rem; color: var(--text-dim);">ID: DSNET_WORKSPACE_001</div>
+                    </div>
+                    <div id="res-callout" style="text-align: right; display: none;">
+                        <div style="font-size: 0.6rem; color: var(--accent-primary);">CLASSIFICATION_RESULT</div>
+                        <div style="font-family: 'Space Grotesk', sans-serif; font-size: 1.5rem; font-weight: 700; color: #fff;" id="pred-text">AIRPLANE</div>
+                    </div>
+                </div>
+                <div class="preview-container">
+                    <div class="scanner-line" id="scanner"></div>
+                    <div id="loading-overlay" style="position: absolute; color: var(--accent-primary); display: none;">
+                        PROCESSING_PACKETS...
+                    </div>
+                    <img id="preview-img" src="">
+                </div>
+            </div>
+
+            <div class="analytics-sidebar">
+                <div class="stat-card">
+                    <div class="stat-label">Model Efficiency</div>
+                    <div class="stat-value" id="g-flops">0.764</div>
+                    <div style="font-size: 0.7rem; color: var(--text-dim);">GFLOPs (Theoretic)</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Neural Sparsity</div>
+                    <div class="stat-value" style="color: var(--accent-secondary);" id="g-sparsity">0.0%</div>
+                    <div class="stat-trend trend-up">↑ HIGH_EFFICIENCY</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Inference Confidence</div>
+                    <div class="stat-value" style="color: var(--accent-primary);" id="g-conf">0.0%</div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="stat-label" style="margin-bottom: 1rem;">Pareto Frontier</div>
+                    <div style="height: 200px;">
+                        <canvas id="paretoChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ── Logging System ──
+        function log(msg) {
+            const stream = document.getElementById('console-stream');
+            const entry = document.createElement('div');
+            entry.className = 'console-entry';
+            const time = new Date().toLocaleTimeString([], { hour12: false });
+            entry.innerHTML = `
+                <span class="timestamp">[${time}]</span>
+                <span class="log-msg">${msg}</span>
+            `;
+            stream.appendChild(entry);
+            stream.scrollTop = stream.scrollHeight;
+        }
+
+        // ── Pareto Data Load ──
+        let chart;
+        async function loadMetrics() {
+            try {
+                const res = await fetch('/api/benchmark');
+                const data = await res.json();
+                const ctxC = document.getElementById('paretoChart').getContext('2d');
+                
+                chart = new Chart(ctxC, {
+                    type: 'line',
+                    data: {
+                        labels: data.map(d => d.gflops.toFixed(3)),
+                        datasets: [{
+                            label: 'Accuracy',
+                            data: data.map(d => d.val_acc * 100),
+                            borderColor: '#00d4ff',
+                            backgroundColor: 'rgba(0, 212, 255, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: '#00d4ff',
+                            pointRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { 
+                                grid: { color: 'rgba(255,255,255,0.05)', display: false },
+                                ticks: { color: '#64748b', font: { size: 10 } }
+                            },
+                            y: { 
+                                grid: { color: 'rgba(255,255,255,0.05)' },
+                                ticks: { color: '#64748b', font: { size: 10 } }
+                            }
+                        }
+                    }
+                });
+            } catch (e) {
+                console.error("Metric load failed", e);
+            }
+        }
+
+        // ── Inference Logic ──
+        async function runAnalysis(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // Reset UI
+            const img = document.getElementById('preview-img');
+            const scanner = document.getElementById('scanner');
+            const loading = document.getElementById('loading-overlay');
+            const resultCallout = document.getElementById('res-callout');
+
+            const reader = new FileReader();
+            reader.onload = (f) => {
+                img.src = f.target.result;
+                img.style.display = 'block';
+                scanner.style.display = 'block';
+                loading.style.display = 'block';
+                resultCallout.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+
+            log(`INTERCEPTED: ${file.name.toUpperCase()}`);
+            log("PARSING IMAGE TENSOR DATA...");
+
+            const model = document.getElementById('model-select').value;
+            const body = new FormData();
+            body.append('file', file);
+
+            try {
+                const start = performance.now();
+                const res = await fetch(`/predict?model_name=${model}`, { method: 'POST', body });
+                const json = await res.json();
+                const end = performance.now();
+
+                setTimeout(() => {
+                    scanner.style.display = 'none';
+                    loading.style.display = 'none';
+                    resultCallout.style.display = 'block';
+                    
+                    document.getElementById('pred-text').innerText = json.prediction.toUpperCase();
+                    document.getElementById('g-conf').innerText = json.confidence;
+                    document.getElementById('g-flops').innerText = json.hardware_specs.theoretical_gflops;
+                    document.getElementById('g-sparsity').innerText = json.hardware_specs.pruning_efficiency;
+                    document.getElementById('top-lat').innerText = json.latency_ms;
+
+                    log(`SCAN COMPLETE: FOUND [${json.prediction.toUpperCase()}]`);
+                    log(`INFERENCE_LATENCY: ${json.latency_ms}ms`);
+                }, 1500);
+
+            } catch (err) {
+                log("CRITICAL_ERROR: PIPELINE_BREACHED");
+                scanner.style.display = 'none';
+                loading.style.display = 'none';
+            }
+        }
+
+        window.onload = () => {
+            loadMetrics();
+            log("SYSTEM_NODE: ONLINE");
+        };
+    </script>
+</body>
+</html>

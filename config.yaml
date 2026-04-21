@@ -1,0 +1,62 @@
+# SparsePruneSheet_Sweep — Configuration
+# ─────────────────────────────────────────────────────────────────────────────
+# All hyperparameters in one place. Override via CLI: main.py --lambda 1e-3
+# ─────────────────────────────────────────────────────────────────────────────
+
+training:
+  epochs:        50
+  batch_size:    128
+  lr:            3.0e-3
+  weight_decay:  1.0e-4
+  warmup_epochs: 10          # epochs before lambda ramps to full value
+  patience:      15          # early stopping patience
+  seed:          42
+
+temperature:
+  tau_start:     2.0         # initial sigmoid temperature (soft gates)
+  tau_end:       0.1         # final sigmoid temperature (near-binary gates)
+
+data:
+  data_dir:      "./data"
+  num_workers:   4
+  val_split:     0.1
+
+model:
+  num_classes:   10
+  dropout:       0.4
+
+# Lambda experiment sweep — will be run in experiments/run_all.py
+experiments:
+  - name:           "baseline"
+    lambda_sparsity: 0.0
+    tau_annealing:   false
+    is_baseline:     true
+
+  - name:           "lambda_low"
+    lambda_sparsity: 1.0e-4
+    tau_annealing:   false
+
+  - name:           "lambda_med"
+    lambda_sparsity: 1.0e-3
+    tau_annealing:   false
+
+  - name:           "lambda_high"
+    lambda_sparsity: 1.0e-2
+    tau_annealing:   false
+
+  - name:           "annealed_low"
+    lambda_sparsity: 1.0e-4
+    tau_annealing:   true
+
+  - name:           "annealed_med"
+    lambda_sparsity: 1.0e-3
+    tau_annealing:   true
+
+  - name:           "annealed_high"
+    lambda_sparsity: 1.0e-2
+    tau_annealing:   true
+
+paths:
+  checkpoint_dir: "./checkpoints"
+  results_dir:    "./results"
+  report_dir:     "./report"

@@ -1,0 +1,21 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# Data and large binaries
+data/
+*.tar.gz
+*.pt
+*.pth
+
+# Results and logs
+results/
+logs/
+.DS_Store
+
+# IDEs
+.vscode/
+.idea/
